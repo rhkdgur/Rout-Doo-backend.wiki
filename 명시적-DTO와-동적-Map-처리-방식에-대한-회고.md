@@ -51,5 +51,5 @@ Controller에서는 해당 응답결과는 모두 Map에 담아서 전달했었�
 
 하지만 결국 다시 모두 DTO로 변경하게 되었습니다.
 
-### 내가 동적 response 에서 명시적 response로 변경한 이유
+## 동적 response 에서 명시적 response로 변경한 이유
 
