@@ -65,3 +65,21 @@ public class CorsFilterConfig {
 이 설정을 하지 않을 경우 아무리 같은 도메인이라도 해당 HTTP method에 대한 허용이 없을 경우
 
 CORS 에서 오류가 발생하게 됩니다.
+
+
+### JWT 로그인 Token을 프론트에 전달하는 과정에서 발생한 CORS 이슈 (서로 다른 도메인을 사용하는 경우에 해당합니다. ^^)
+<pre>
+<code>
+//세션 정보 등록
+String token = memberSession.createMemberSession((MemberDto)result.getElement());
+HttpHeaders httpHeaders = new HttpHeaders();
+//api 요청하는 서버와 도메인이 다르기 떄문에 cross-origin 이슈가 발생하므로 허용 처리 
+httpHeaders.add(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.AUTHORIZATION);
+httpHeaders.set(HttpHeaders.AUTHORIZATION, token);
+return ResponseEntity.ok().headers(httpHeaders).body(CommonResponse.resOnlyMessageOf("로그인에 성공하였습니다."));
+</code>
+</pre>
+* 위의 코드에서 보게 되면 token 결과 값을 `HttpHeaders`의 `AUTHORIZATION`에 token을 담아서 전달하는 것을 확인할 수 있습니다.
+* 이 과정에서 해당 결과 값을 프론트엔드에서 받을려고 한다면 도메인이 다르기 떄문에 CORS 이슈로 `HttpHeader.AUTHORIZATION` 값은 undefined로 받게 됩니다.
+* 이러한 이슈를 해결하기 위해서 `HttpHeaders`에 선언하고자 하는 `HttpHeaders.AUTHORIZATION` 설정 값에 대하여 다른 도메인에서의 확인을 허용해주어야 합니다.
+* 그렇게 하기 위해 `HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS`에 `HttpHeaders.AUTHORIZATION` 값을 세팅함으로써 해결 할 수 있게됩니다.
