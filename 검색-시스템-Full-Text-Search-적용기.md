@@ -100,3 +100,99 @@ SHOW INDEX FROM 테이블 이름
 ![image](https://github.com/rhkdgur/Rout-Doo-backend/assets/67618667/48a4a656-4d24-421f-be68-bbb100ffa77c)
 
 `title` 과 `context` 컬럼에 FullText로 묶였다는 것을 알 수 있습니다.
+
+
+### Full Text Search 해보기
+<pre>
+<code>
+select * from 테이블 이름 MATCH(컬럼,컬럼...) AGAINST (텍스트 in boolean MODE);
+# ex)
+SELECT * FROM place WHERE MATCH (title,addr) AGAINST ("도봉구" in boolean MODE);
+</code>
+</pre>
+<br/>
+
+* MATCH ,, AGAINST 를 이용하여 조회를 할 수 있습니다.
+
+[결과]
+
+![image](https://github.com/rhkdgur/Rout-Doo-backend/assets/67618667/78136551-4494-46b6-87e6-bae5c5d6c552)
+
+
+
+# Spring Boot JPA Full Text Search 설정하기
+
+Full Text Search를 하기 위해서는 사용자 정의 함수를 설정해야 합니다.
+
+> FunctionContributor 이용하여 사용자 함수를 정의 합니다.
+<pre>
+<code>
+public class CustomFunctionContributor implements FunctionContributor {
+
+    @Override
+    public void contributeFunctions(FunctionContributions functionContributions) {
+
+        functionContributions.getFunctionRegistry()
+                .registerPattern("match_against_boolean","match (?1) against (?2 in boolean mode)",
+                        functionContributions.getTypeConfiguration().getBasicTypeRegistry().resolve(DOUBLE));
+
+        functionContributions.getFunctionRegistry()
+                .registerPattern("match_daily_routine_community","match (?1,?2) against (?3 in boolean mode)",
+                        functionContributions.getTypeConfiguration().getBasicTypeRegistry().resolve(DOUBLE));
+
+        functionContributions.getFunctionRegistry()
+                .registerPattern("match_place_insert_search","match (?1,?2) against (?3 in boolean mode)",
+                        functionContributions.getTypeConfiguration().getBasicTypeRegistry().resolve(DOUBLE));
+
+    }
+}
+</code>
+</pre>
+<br/>
+
+> QueryDsL에 적용하기
+
+* placeFullSearch라는 Full Text Search 메소드를 생성합니다.
+<pre>
+<code>
+public BooleanExpression placeFullSearch(StringPath target, StringPath target2, String sstring) {
+	if(!StringUtils.isBlank(sstring)){
+		final String formattedSearchWord = "\"" + sstring + "\"";
+		return Expressions.numberTemplate(Double.class, "function('match_place_insert_search', {0},{1},{2})",
+		target, target2, formattedSearchWord).gt(0);
+	}
+	return null;
+}
+</code>
+</pre>
+<br/>
+
+* QueryDSL 문의 where 조건에 추가합니다.
+<pre>
+<code>
+List<PlaceSummaryResponse> places = jpaQueryFactory.select(
+			Projections.constructor(
+				PlaceSummaryResponse.class,
+				qPlace.placeNum,
+				qPlace.title,
+				qPlace.categCd,
+				qPublicCode.title,
+				qPlace.addr,
+				qPlace.addrDetail,
+				qPlace.mapx,
+				qPlace.mapy,
+				qPlace.pstatus.stringValue(),
+				qPlace.createDate,
+				qPlace.modifyDate
+			)
+			).from(qPlace)
+			.leftJoin(qPlaceComment).on(qPlace.placeNum.eq(qPlaceComment.place.placeNum))
+			.leftJoin(qPlaceLike).on(qPlace.placeNum.eq(qPlaceLike.place.placeNum))
+			.leftJoin(qPublicCode).on(qPublicCode.pubCd.eq(qPlace.categCd))
+			.where(searchDto.getSstring().length() > 2 ? placeFullSearch(qPlace.title,qPlace.addr,searchDto.getSstring()) : 
+                         commonQuery(searchDto))
+			.offset(searchDto.getPageable().getOffset())
+			.limit(searchDto.getPageable().getPageSize())
+			.fetch();
+</code>
+</pre>
