@@ -1,4 +1,4 @@
-# API 기능 및 비즈니스 로직 정리
+# ![icons8-연대순-주간-50](https://github.com/rhkdgur/Rout-Doo-backend/assets/67618667/8b45a8f0-dfa5-4027-8be9-cf255538e236) API 기능 및 비즈니스 로직 정리
 
 ## <img width="28" height="28" src="https://img.icons8.com/pulsar-color/28/checked.png" alt="checked"/> 사용자
 * `룻두`를 이용하기 위해서는 회원가입 절차를 거쳐야한다.
